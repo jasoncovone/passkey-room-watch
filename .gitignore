@@ -1,0 +1,9 @@
+# Only the generic checker and the workflow go to GitHub.
+# Private settings (config.env, ntfy_topic), logs and state stay on this Mac.
+*
+!.gitignore
+!check_rooms.py
+!cloud_check.sh
+!.github/
+!.github/workflows/
+!.github/workflows/watch.yml

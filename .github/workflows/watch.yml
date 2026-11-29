@@ -1,0 +1,51 @@
+name: room-watch
+
+on:
+  schedule:
+    - cron: "4,14,24,34,44,54 * * * *"   # every 10 min (off the hour, when GitHub is less busy)
+  workflow_dispatch:
+    inputs:
+      test_dates:
+        description: "Test only: 'CHECKIN CHECKOUT' (YYYY-MM-DD YYYY-MM-DD). Leave empty for a normal check."
+        required: false
+        default: ""
+
+concurrency:
+  group: room-watch
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write   # needed to save the small state cache between runs
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore state from last run
+        uses: actions/cache/restore@v4
+        with:
+          path: .state
+          key: state-${{ github.run_id }}
+          restore-keys: state-
+
+      - name: Check availability
+        env:
+          PK_BASE: ${{ secrets.PK_BASE }}
+          PK_HOTEL_ID: ${{ secrets.PK_HOTEL_ID }}
+          PK_GROUP_TYPE: ${{ secrets.PK_GROUP_TYPE }}
+          PK_CHECKIN: ${{ secrets.PK_CHECKIN }}
+          PK_CHECKOUT: ${{ secrets.PK_CHECKOUT }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TEST_DATES: ${{ inputs.test_dates }}
+        run: bash cloud_check.sh $TEST_DATES
+
+      - name: Save state for next run
+        if: always() && inputs.test_dates == ''
+        uses: actions/cache/save@v4
+        with:
+          path: .state
+          key: state-${{ github.run_id }}-${{ github.run_attempt }}
